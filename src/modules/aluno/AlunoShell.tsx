@@ -13,6 +13,7 @@ import { useChamadaAtiva } from "../../services/useChamadaAtiva";
 import { useRegras } from "../../services/regrasService";
 import { classificar, type MotivoAlerta } from "../../services/radarRisco";
 import { cn } from "../../core/lib/utils";
+import { supabase } from "../../lib/supabase";
 import { useAlunoDados } from "./useAlunoDados";
 
 type ResultadoErro = Exclude<ResultadoConfirmacao, "ok" | "duplicado">;
@@ -52,6 +53,16 @@ export const AlunoShell: React.FC = () => {
     digitosPin,
   } = regras;
   const confirmar = useConfirmarPresenca();
+
+  // ▼ NOVO: registra o acesso do dia (1x por dia, banco ignora duplicado)
+  useEffect(() => {
+    const registrar = async () => {
+      console.log("[acesso] chamando registrar_acesso...");
+      const { error } = await supabase.rpc("registrar_acesso");
+      console.log("[acesso] resultado:", error ?? "OK ✅");
+    };
+    registrar();
+  }, []);
 
   // ---------- Chamada ao vivo ----------
   const chamada = useChamadaAtiva();
@@ -95,7 +106,7 @@ export const AlunoShell: React.FC = () => {
 
     if (r === "duplicado") {
       setStatus("success");
-      return setMsg("Sua presença já estava confirmada 😉");
+      return setMsg("Sua presença já estava confirmada nesta aula.");
     }
     if (r !== "ok") {
       setStatus("error");
@@ -184,17 +195,15 @@ export const AlunoShell: React.FC = () => {
       {chamadaAtiva && (
         <div
           role="status"
-          className="relative overflow-hidden flex flex-col sm:flex-row sm:items-center gap-4 p-5 rounded-2xl bg-brand text-white shadow-glow animate-fade-up"
+          className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-[12px] bg-[#5170FF] text-white border border-[#2A3FD6]"
         >
-          <div className="absolute -right-10 -top-12 w-40 h-40 rounded-full bg-white/10" />
-          <div aria-hidden className="relative w-12 h-12 shrink-0">
-            <span className="absolute inset-0 rounded-full bg-white/30 animate-ping" />
-            <span className="relative w-12 h-12 rounded-full bg-white/20 backdrop-blur flex items-center justify-center">
-              <Radio size={22} />
+          <div aria-hidden className="relative w-10 h-10 shrink-0">
+            <span className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center">
+              <Radio size={20} />
             </span>
           </div>
-          <div className="relative flex-1 min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-white/70">
+          <div className="flex-1 min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/80">
               Chamada ao vivo
             </p>
             <p className="text-base font-bold truncate">
@@ -204,15 +213,15 @@ export const AlunoShell: React.FC = () => {
           <div
             aria-label="Tempo restante"
             className={cn(
-              "relative px-4 h-10 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center font-extrabold text-lg tabular",
-              urgente && "animate-pulse bg-rose-500/40",
+              "px-3.5 h-9 rounded-[10px] bg-white/15 flex items-center justify-center font-extrabold text-base tabular",
+              urgente && "bg-rose-600/80",
             )}
           >
             {Math.floor(restante / 60)}:{String(restante % 60).padStart(2, "0")}
           </div>
           <Button
             icon={<KeyRound size={16} />}
-            className="relative bg-white text-primary! shadow-lg hover:bg-white hover:-translate-y-0.5"
+            className="bg-white text-[#2A3FD6]! hover:bg-slate-50 border-white"
             onClick={() => setPinAberto(true)}
           >
             Inserir PIN
@@ -224,14 +233,13 @@ export const AlunoShell: React.FC = () => {
         <div
           key={`${al.id}:${al.motivo}`}
           role="status"
-          className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-2xl bg-white shadow-flat border-l-4 border-rose-400 animate-fade-up"
+          className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-[12px] bg-white border border-[#E2E8F0] border-l-4 border-l-rose-500"
         >
           <IconBubble icone={AlertTriangle} cor="rose" tamanho="sm" />
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold text-ink">{mensagem(al)}</p>
-            <p className="text-xs text-slate-500">
-              Ainda dá tempo de virar o jogo 💪 A coordenação está te
-              acompanhando.
+            <p className="text-sm font-bold text-[#1E293B]">{mensagem(al)}</p>
+            <p className="text-xs text-slate-600">
+              A coordenação pedagógica acompanha seu progresso para apoiar a recuperação.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 shrink-0">
@@ -261,17 +269,16 @@ export const AlunoShell: React.FC = () => {
       <Modal isOpen={pinAberto} onClose={fecharPin} title="Confirmar presença">
         {status === "success" ? (
           <div role="status" className="text-center py-4 space-y-5">
-            <div aria-hidden className="relative w-20 h-20 mx-auto">
-              <span className="absolute inset-0 rounded-full bg-emerald-400/30 animate-ping" />
-              <div className="relative w-20 h-20 rounded-full bg-linear-to-br from-emerald-300 to-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/40 animate-pop">
-                <Check size={36} strokeWidth={3} />
+            <div aria-hidden className="relative w-16 h-16 mx-auto">
+              <div className="w-16 h-16 rounded-full bg-emerald-600 text-white flex items-center justify-center">
+                <Check size={30} strokeWidth={3} />
               </div>
             </div>
             <div>
-              <p className="text-lg font-extrabold text-ink">
-                Presença confirmada! 🎉
+              <p className="text-lg font-extrabold text-[#1E293B]">
+                Presença confirmada
               </p>
-              <p className="text-sm text-slate-500 mt-1">{msg}</p>
+              <p className="text-sm text-slate-600 mt-1">{msg}</p>
             </div>
             <Button className="w-full" onClick={fecharPin}>
               Concluir

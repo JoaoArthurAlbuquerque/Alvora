@@ -142,7 +142,15 @@ export const FrequenciaAluno: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         titulo="Frequência"
-        descricao={`Mínimo de ${FREQ_MINIMA}% por disciplina (até ${100 - FREQ_MINIMA}% de faltas).`}
+        descricao={
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <span>
+              Mínimo de {FREQ_MINIMA}% por disciplina (até {100 - FREQ_MINIMA}% de
+              faltas).
+            </span>
+            <Badge variant="primary">Calculado automaticamente • Auditado</Badge>
+          </span>
+        }
         acao={
           primeiraComFalta && (
             <Button

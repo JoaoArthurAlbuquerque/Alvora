@@ -25,6 +25,7 @@ import { useRegras } from "../../services/regrasService";
 import { cn } from "../../core/lib/utils";
 import { useAlunoDados } from "./useAlunoDados";
 import { BADGE_FREQ, COR_BARRA, CORES_DISC, semestreAtual } from "./constantes";
+import { StreakCard } from "./StreakCard";
 
 const saudacao = () => {
   const h = new Date().getHours();
@@ -144,6 +145,9 @@ export const PortalAluno: React.FC = () => {
           </p>
         </div>
       </section>
+
+      {/* ▼ NOVO: sequência de acessos */}
+      <StreakCard />
 
       {/* Números: informação, sem hover */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 stagger">

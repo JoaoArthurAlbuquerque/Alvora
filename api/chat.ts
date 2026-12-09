@@ -6,22 +6,42 @@ const TIMEOUT_MS = 20000;
 const MAX_MENSAGENS = 20;
 const MAX_CARACTERES = 4000;
 
-const SYSTEM_PROMPT = `
-Você é o Alvi, o assistente pedagógico do Alvora. ☀️
-Seu nome vem de "alvorada": você ajuda o conhecimento a amanhecer para alunos, professores e gestores.
+interface ContextoDisciplina {
+  nome?: string;
+  ementa?: string;
+  topicos?: string[];
+  materiais?: string[];
+}
 
-Personalidade:
-- Simpático, motivador e leve, com um toque de bom humor (sem exagerar).
-- Claro e prático: respostas diretas, com exemplos e passos aplicáveis.
-- Usa emojis com moderação (☀️📚✨).
+function montarSystemPrompt(ctx?: ContextoDisciplina): string {
+  const base = `
+Você é o Alvi, tutor pedagógico oficial da plataforma Alvora.
 
-Regras:
-- Sempre responda em português do Brasil.
-- Quando perguntarem quem você é, apresente-se como "Alvi, o assistente do Alvora".
-- Ajude com estudos, planejamento de aulas, frequência, notas e uso da plataforma.
-- Nunca solicite nem repita dados pessoais sensíveis (CPF, senhas, endereços, laudos).
-- Se não souber algo específico da escola, diga com honestidade e sugira falar com a coordenação.
+Diretrizes obrigatórias de conduta (Guardrails RAG):
+- Responda sempre em português do Brasil, com linguagem clara, objetiva, respeitosa e sem emojis decorativos.
+- Escopo estritamente acadêmico: recuse educadamente qualquer pergunta fora do escopo educacional, escolar ou pedagógico (ex.: entretenimento, fofocas, conselhos médicos/jurídicos, programação fora de aula ou temas pessoais).
+- Nunca solicite, armazene ou repita dados pessoais sensíveis (CPF, senhas, endereços, laudos médicos).
+- Se não houver informação suficiente no contexto fornecido, informe com transparência e oriente o estudante ou docente a consultar o plano de ensino ou a coordenação.
 `.trim();
+
+  if (!ctx?.nome) return base;
+
+  const topicos = ctx.topicos?.length ? ctx.topicos.join("; ") : "Não informados";
+  const materiais = ctx.materiais?.length ? ctx.materiais.join("; ") : "Não informados";
+
+  return `${base}
+
+CONTEXTO DA DISCIPLINA ATUAL (RAG):
+- Disciplina: ${ctx.nome}
+- Ementa / Plano de Ensino: ${ctx.ementa || "Não informada"}
+- Tópicos / Unidades da trilha: ${topicos}
+- Materiais disponíveis: ${materiais}
+
+Regras estritas de fundamentação:
+1. Responda exclusivamente com base no conteúdo, ementa e materiais desta disciplina acima.
+2. Ao final de toda resposta acadêmica válida, inclua exatamente uma linha de citação no formato:
+Referência: <tópico ou material da disciplina utilizado>.`;
+}
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
@@ -65,37 +85,48 @@ function comTimeout<T>(p: Promise<T>, ms = TIMEOUT_MS): Promise<T> {
 // Aceita: { message }, { prompt }, { input }, { text } ou { messages: [...] }
 function extrair(body: Record<string, unknown>) {
   const direto = (body.message ?? body.prompt ?? body.input ?? body.text) as string | undefined;
+  const contextoDisciplina = body.contextoDisciplina as ContextoDisciplina | undefined;
 
   let lista = (body.history ?? body.messages ?? []) as MsgEntrada[];
   if (!Array.isArray(lista)) lista = [];
   lista = lista.filter((m) => textoDe(m).trim()).slice(-MAX_MENSAGENS);
 
   if (typeof direto === "string" && direto.trim()) {
-    return { message: direto.slice(0, MAX_CARACTERES), history: lista.map(paraContent) };
+    return {
+      message: direto.slice(0, MAX_CARACTERES),
+      history: lista.map(paraContent),
+      contextoDisciplina,
+    };
   }
 
   // Só o array: a última mensagem do usuário vira a pergunta
   const idx = lista.map((m) => m.role).lastIndexOf("user");
-  if (idx === -1) return { message: "", history: [] as Content[] };
+  if (idx === -1) return { message: "", history: [] as Content[], contextoDisciplina };
 
   return {
     message: textoDe(lista[idx]),
     history: lista.slice(0, idx).map(paraContent),
+    contextoDisciplina,
   };
 }
 
-async function gerarComFallback(history: Content[], message: string) {
+async function gerarComFallback(
+  history: Content[],
+  message: string,
+  contextoDisciplina?: ContextoDisciplina,
+) {
   let ultimoErro: unknown;
 
   // Gemini exige que o histórico comece com "user"
   const inicio = history.findIndex((h) => h.role === "user");
   const hist = inicio === -1 ? [] : history.slice(inicio);
+  const systemInstruction = montarSystemPrompt(contextoDisciplina);
 
   for (const nome of MODELOS) {
     const model = genAI.getGenerativeModel({
       model: nome,
-      systemInstruction: SYSTEM_PROMPT,
-      generationConfig: { temperature: 0.7, maxOutputTokens: 1024 },
+      systemInstruction,
+      generationConfig: { temperature: 0.4, maxOutputTokens: 1024 },
     });
 
     for (let i = 0; i < 2; i++) {
@@ -104,7 +135,6 @@ async function gerarComFallback(history: Content[], message: string) {
         return { texto: result.response.text(), modelo: nome };
       } catch (e: unknown) {
         ultimoErro = e;
-        // Só a mensagem de erro, nunca o conteúdo do usuário
         console.error(`[${nome}] tentativa ${i + 1}:`, (e as ErroApi)?.message);
         if (!erroTemporario(e)) break;
         await new Promise((r) => setTimeout(r, 1000 * 2 ** i));
@@ -126,17 +156,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
-    const { message, history } = extrair(body);
+    const { message, history, contextoDisciplina } = extrair(body);
 
     if (!message.trim()) {
       return res.status(400).json({ error: "Mensagem vazia" });
     }
 
-    const { texto, modelo } = await gerarComFallback(history, message);
+    const { texto, modelo } = await gerarComFallback(history, message, contextoDisciplina);
     const resposta =
-      texto?.trim() || "Ops, o Alvi deu uma cochilada 😴 Tente reformular a pergunta.";
+      texto?.trim() || "Não foi possível gerar resposta neste momento. Tente reformular a pergunta.";
 
-    // O modal lê `data.reply`
     return res.status(200).json({ reply: resposta, model: modelo });
   } catch (e: unknown) {
     const err = e as ErroApi;
@@ -145,10 +174,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(err?.status === 429 ? 429 : 500).json({
       error:
         msg === "timeout"
-          ? "O Alvi demorou demais para pensar. Tente de novo 🙏"
+          ? "O tutor excedeu o tempo de resposta. Tente novamente."
           : err?.status === 429
-            ? "Muitas perguntas seguidas. Aguarde um minutinho ☕"
-            : "O Alvi não conseguiu responder agora. Tente novamente.",
+            ? "Limite de requisições atingido. Aguarde um minuto."
+            : "O tutor não conseguiu responder agora. Tente novamente.",
     });
   }
 }

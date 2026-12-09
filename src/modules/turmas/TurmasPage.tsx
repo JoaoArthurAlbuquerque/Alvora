@@ -10,12 +10,17 @@ import { cn } from "@/core/lib/utils";
 import { useAuthStore } from "@/core/auth/useAuthStore";
 import { carregarEscola, useConsulta } from "@/services/escolaService";
 import { iniciais } from "../gestor/constantes";
+import {
+  DossieAlunoModal,
+  type DadosResumoDossie,
+} from "../radar/DossieAlunoModal";
 
 export const TurmasPage: React.FC = () => {
   const usuario = useAuthStore((s) => s.usuario);
   const { data, erro, carregando, recarregar } = useConsulta(carregarEscola);
   const [busca, setBusca] = useState("");
   const [aberta, setAberta] = useState<string | null>(null);
+  const [dossie, setDossie] = useState<DadosResumoDossie | null>(null);
   const ehProfessor = usuario?.papel === "professor";
 
   const turmas = useMemo(() => {
@@ -39,7 +44,7 @@ export const TurmasPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         titulo={ehProfessor ? "Minhas turmas" : "Alunos & Turmas"}
-        descricao={`${turmas.length} turma(s) na área 🎒`}
+        descricao={`${turmas.length} turma(s) cadastrada(s)`}
         acao={
           <Button
             variant="outline"
@@ -116,17 +121,28 @@ export const TurmasPage: React.FC = () => {
                     </div>
                     <div className="grid sm:grid-cols-2 gap-2">
                       {t.alunos.map((a) => (
-                        <div
+                        <button
                           key={a.id}
-                          className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50"
+                          type="button"
+                          onClick={() =>
+                            setDossie({
+                              id: a.id,
+                              nome: a.nome,
+                              turmaNome: t.nome,
+                            })
+                          }
+                          className="flex items-center gap-3 p-2.5 rounded-[10px] bg-[#F5F7FF] border border-[#E2E8F0] hover:border-[#5170FF]/50 cursor-pointer text-left transition-colors"
                         >
-                          <span className="w-8 h-8 rounded-lg bg-brand text-white text-[11px] font-bold flex items-center justify-center">
+                          <span className="w-8 h-8 rounded-lg bg-[#5170FF] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
                             {iniciais(a.nome)}
                           </span>
-                          <span className="text-xs font-semibold text-ink truncate">
+                          <span className="text-xs font-semibold text-[#1E293B] truncate flex-1">
                             {a.nome}
                           </span>
-                        </div>
+                          <span className="text-[11px] font-semibold text-[#5170FF]">
+                            Dossiê
+                          </span>
+                        </button>
                       ))}
                       {!t.alunos.length && (
                         <p className="text-xs text-slate-400">
@@ -141,6 +157,7 @@ export const TurmasPage: React.FC = () => {
           })}
         </div>
       </EstadoConsulta>
+      <DossieAlunoModal aluno={dossie} onClose={() => setDossie(null)} />
     </div>
   );
 };

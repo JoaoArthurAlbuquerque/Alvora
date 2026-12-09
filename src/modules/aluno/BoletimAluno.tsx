@@ -2,9 +2,10 @@
 // src/modules/aluno/BoletimAluno.tsx
 // =====================================================================
 import React, { useState } from "react";
-import { Calculator, Target } from "lucide-react";
+import { Calculator, Target, Printer } from "lucide-react";
 import { Card } from "../../core/ui/Card";
 import { Badge } from "../../core/ui/Badge";
+import { Button } from "../../core/ui/Button";
 import { PageHeader } from "../../core/ui/PageHeader";
 import { IconBubble } from "../../core/ui/IconBubble";
 import { EstadoConsulta } from "../../core/ui/EstadoConsulta";
@@ -76,7 +77,21 @@ export const BoletimAluno: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader titulo="Boletim" descricao={`Semestre ${semestreAtual()}`} />
+      <PageHeader
+        titulo="Boletim"
+        descricao={`Semestre ${semestreAtual()}`}
+        acao={
+          <Button
+            size="sm"
+            variant="outline"
+            icon={<Printer size={14} />}
+            className="no-print"
+            onClick={() => window.print()}
+          >
+            Imprimir Boletim Oficial
+          </Button>
+        }
+      />
 
       <EstadoConsulta
         carregando={carregando}

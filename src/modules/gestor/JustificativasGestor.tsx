@@ -94,10 +94,12 @@ export const JustificativasGestor: React.FC = () => {
         )}
 
         {pendentes.length === 0 ? (
-          <div className="p-8 rounded-2xl bg-emerald-50 text-center space-y-1 animate-pop">
-            <p className="text-4xl animate-float">☕</p>
-            <p className="text-sm font-bold text-emerald-700">
-              Caixa zerada! Hora do cafezinho
+          <div className="p-6 rounded-[12px] bg-emerald-50 border border-emerald-200 text-center space-y-1">
+            <p className="text-sm font-bold text-emerald-800">
+              Nenhuma justificativa em análise no momento
+            </p>
+            <p className="text-xs text-emerald-700">
+              Todas as solicitações recebidas já possuem parecer registrado.
             </p>
           </div>
         ) : (

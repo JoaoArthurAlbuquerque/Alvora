@@ -74,10 +74,10 @@ const IconeAlvi: React.FC<{ size?: number; className?: string }> = ({
 const foco =
   "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25";
 const itemBase = cn(
-  "group relative w-full flex items-center gap-3 px-4 h-11 rounded-xl text-sm font-medium text-left cursor-pointer transition-colors duration-200",
+  "group relative w-full flex items-center gap-3 px-3.5 h-10 rounded-[10px] text-sm font-medium text-left cursor-pointer transition-colors duration-150",
   foco,
 );
-const itemInativo = "text-slate-500 hover:text-primary hover:bg-primary/5";
+const itemInativo = "text-slate-600 hover:text-[#5170FF] hover:bg-[#EEF2FF]/70";
 const iconeBtn = cn("p-2 rounded-lg cursor-pointer transition-colors", foco);
 
 /** Busca global: procura as páginas que o perfil logado pode abrir */
@@ -159,6 +159,20 @@ export const AppLayout: React.FC = () => {
     if (usuario && !nav) logout();
   }, [usuario, nav, logout]);
 
+  // Aplica preferências globais de acessibilidade e baixa banda do usuário
+  useEffect(() => {
+    if (!usuario?.id) return;
+    try {
+      const raw = localStorage.getItem(`alvora:prefs:${usuario.id}`);
+      const prefs = raw ? JSON.parse(raw) : {};
+      document.documentElement.dataset.contraste = prefs.altoContraste ? "alto" : "padrao";
+      document.documentElement.dataset.economia = prefs.economiaDados ? "true" : "false";
+    } catch {
+      document.documentElement.dataset.contraste = "padrao";
+      document.documentElement.dataset.economia = "false";
+    }
+  }, [usuario?.id]);
+
   // Esc fecha o menu mobile
   useEffect(() => {
     if (!menuAberto) return;
@@ -222,7 +236,7 @@ export const AppLayout: React.FC = () => {
             className={({ isActive }) =>
               cn(
                 itemBase,
-                isActive ? "bg-brand text-white shadow-glow" : itemInativo,
+                isActive ? "bg-[#5170FF] text-white font-semibold" : itemInativo,
               )
             }
           >
@@ -270,38 +284,43 @@ export const AppLayout: React.FC = () => {
         </div>
       </div>
 
-      {/* Card do Alvi (é um botão: pode reagir) */}
+      {/* Card do Alvi (Flat Design 2.0 institucional) */}
       <button
         type="button"
         onClick={abrir("ia")}
-        aria-label="Conversar com o Alvi, assistente pedagógico"
+        aria-label="Conversar com o Alvi, tutor pedagógico"
         className={cn(
-          "group mt-auto mb-3 relative overflow-hidden rounded-2xl bg-brand p-4 text-left text-white shadow-glow cursor-pointer hover:-translate-y-0.5 transition-transform",
+          "group mt-auto mb-3 rounded-[12px] bg-[#EEF2FF] border border-[#5170FF]/25 p-3.5 text-left text-[#1E293B] cursor-pointer hover:border-[#5170FF]/60 hover:bg-[#EEF2FF]/80 transition-colors",
           foco,
         )}
       >
-        <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10 group-hover:scale-125 transition-transform duration-500" />
-        <IconeAlvi
-          size={36}
-          className="relative ring-2 ring-white/40 animate-float"
-        />
-        <p className="relative mt-2 text-sm font-bold">Precisa de ajuda?</p>
-        <p className="relative text-xs text-white/80">
-          Bora conversar com o Alvi ☀️
-        </p>
+        <div className="flex items-center gap-2.5">
+          <IconeAlvi
+            size={32}
+            className="border border-[#5170FF]/25"
+          />
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-[#1E293B] leading-tight">
+              Tutor Alvi
+            </p>
+            <p className="text-[11px] text-[#2A3FD6] font-medium truncate">
+              Tirar dúvida acadêmica
+            </p>
+          </div>
+        </div>
       </button>
 
       {/* Único acesso ao perfil (o atalho duplicado do cabeçalho saiu: QA-04) */}
-      <div className="pt-3 border-t border-slate-100 flex items-center gap-1">
+      <div className="pt-3 border-t border-[#E2E8F0] flex items-center gap-1">
         <NavLink
           to={`/${papel}/perfil`}
           onClick={fechar}
           className={cn(
-            "flex-1 flex items-center gap-2.5 p-2 rounded-xl hover:bg-primary/5 min-w-0 transition-colors",
+            "flex-1 flex items-center gap-2.5 p-2 rounded-[10px] hover:bg-[#EEF2FF]/60 min-w-0 transition-colors",
             foco,
           )}
         >
-          <div className="w-9 h-9 rounded-full bg-brand text-white text-sm font-bold flex items-center justify-center shrink-0 ring-4 ring-primary/10">
+          <div className="w-9 h-9 rounded-full bg-[#5170FF] text-white text-sm font-bold flex items-center justify-center shrink-0">
             {inicial}
           </div>
           <div className="min-w-0">
@@ -326,8 +345,8 @@ export const AppLayout: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen flex">
-      <aside className="hidden md:flex w-64 h-[calc(100vh-2rem)] sticky top-4 m-4 mr-0 bg-white/90 backdrop-blur rounded-3xl shadow-flat-2 flex-col px-3 pb-3 shrink-0 overflow-y-auto animate-slide-in">
+    <div className="min-h-screen flex bg-[#F5F7FF]">
+      <aside className="hidden md:flex w-64 h-[calc(100vh-1.5rem)] sticky top-3 m-3 mr-0 bg-white border border-[#E2E8F0] rounded-[12px] flex-col px-3 pb-3 shrink-0 overflow-y-auto">
         {sidebar}
       </aside>
 
@@ -339,10 +358,10 @@ export const AppLayout: React.FC = () => {
           aria-label="Menu"
         >
           <div
-            className="absolute inset-0 bg-ink/30 backdrop-blur-sm animate-fade-in"
+            className="absolute inset-0 bg-slate-900/35 animate-fade-in"
             onClick={fechar}
           />
-          <aside className="absolute left-3 top-3 bottom-3 w-72 max-w-[85vw] bg-white rounded-3xl shadow-2xl flex flex-col px-3 pb-3 overflow-y-auto animate-slide-in">
+          <aside className="absolute left-3 top-3 bottom-3 w-72 max-w-[85vw] bg-white border border-[#E2E8F0] rounded-[12px] shadow-xl flex flex-col px-3 pb-3 overflow-y-auto animate-slide-in">
             {sidebar}
           </aside>
         </div>
@@ -350,8 +369,8 @@ export const AppLayout: React.FC = () => {
 
       <div className="flex-1 flex flex-col min-w-0">
         {/* Fundo opaco no desktop: o conteúdo não aparece por baixo ao rolar (QA-02) */}
-        <header className="sticky top-0 z-20 px-4 sm:px-6 lg:px-10 pt-4">
-          <div className="h-16 flex items-center gap-3 px-4 rounded-2xl bg-white/95 backdrop-blur shadow-flat">
+        <header className="sticky top-0 z-20 px-4 sm:px-6 lg:px-8 pt-3">
+          <div className="h-14 flex items-center gap-3 px-4 rounded-[12px] bg-white border border-[#E2E8F0]">
             <button
               type="button"
               onClick={() => setMenuAberto(true)}
@@ -366,7 +385,7 @@ export const AppLayout: React.FC = () => {
             </button>
             <h2
               key={paginaAtual}
-              className="flex-1 min-w-0 text-lg md:text-2xl font-extrabold text-ink truncate animate-fade-in"
+              className="flex-1 min-w-0 text-base md:text-xl font-extrabold text-[#1E293B] truncate"
             >
               {paginaAtual}
             </h2>
@@ -376,7 +395,7 @@ export const AppLayout: React.FC = () => {
 
         <main
           key={pathname}
-          className="flex-1 px-4 sm:px-6 lg:px-10 py-6 overflow-x-hidden animate-fade-up"
+          className="flex-1 px-4 sm:px-6 lg:px-8 py-5 overflow-x-hidden"
         >
           <Outlet />
         </main>
@@ -388,11 +407,11 @@ export const AppLayout: React.FC = () => {
         onClick={abrir("duvidas")}
         aria-label="Central de Dúvidas"
         className={cn(
-          "fixed bottom-6 right-6 z-30 w-14 h-14 rounded-full bg-brand text-white shadow-glow flex items-center justify-center cursor-pointer hover:scale-110 hover:rotate-12 transition-transform duration-300",
+          "fixed bottom-5 right-5 z-30 w-12 h-12 rounded-full bg-[#5170FF] text-white border border-[#2A3FD6]/30 shadow-md flex items-center justify-center cursor-pointer hover:bg-[#3B59FF] transition-colors",
           foco,
         )}
       >
-        <CircleHelp size={24} />
+        <CircleHelp size={22} />
       </button>
 
       <Suspense fallback={null}>

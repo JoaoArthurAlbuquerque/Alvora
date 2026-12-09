@@ -1,133 +1,122 @@
 <div align="center">
 
-<img src="./public/alvora_blue.svg" alt="Alvora" width="500" />
+<img src="./public/alvora_blue.svg" alt="Alvora" width="420" />
 
-### Gestão Escolar & AVA Inteligente
+### Sistema de Gestão Escolar e AVA Inteligente (Projeto SiDi / Squad 13)
 
-**Presença auditada por engajamento. Risco de evasão detectado antes que seja tarde.**
-
-![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
-![Tailwind](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
-![TanStack Query](https://img.shields.io/badge/TanStack_Query-FF4154?style=for-the-badge&logo=reactquery&logoColor=white)
+**Presença auditada por engajamento ativo. Risco preditivo explicável com validação humana.**
 
 </div>
 
 ---
 
-## ✨ Sobre
+## Visão Geral
 
-O **Alvora** une **gestão escolar** e **ambiente virtual de aprendizagem assíncrono** numa só plataforma. A ideia é simples: a escola não deveria descobrir que perdeu um aluno só no fim do semestre.
-
-Para isso, o Alvora cruza **frequência, notas e engajamento** e avisa professores e gestores **enquanto ainda dá tempo de agir**.
+O **Alvora** integra gestão acadêmica e Ambiente Virtual de Aprendizagem (AVA) assíncrono em uma única plataforma. O objetivo operacional é detectar precocemente sinais de evasão ou reprovação cruzando frequência presencial (via PIN), telemetria assíncrona auditável, notas (AV1/AV2) e engajamento, mantendo decisão humana obrigatória (Human-in-the-Loop) sobre qualquer alteração de status oficial.
 
 ---
 
-## 🎯 Funcionalidades
-
-### 👩‍🎓 Portal do Aluno
-- **Chamada por PIN:** a presença é registrada com o código temporário exibido pelo professor
-- **Frequência e notas** em tempo real, com situação por disciplina
-- **Justificativas de falta** com envio de atestado
-- **Calendário** com entregas, avaliações, feriados e eventos
-
-### 👨‍🏫 Portal do Professor
-- **PIN de chamada** com expiração automática
-- **Diário de classe** e lançamento de frequência
-- **Notas** (AV1, AV2 e média) com cálculo automático
-- **Radar de risco:** alertas de alunos perto da reprovação por falta ou nota
-- **Assistente Pedagógico com IA**
-
-### 🏫 Portal do Gestor
-- **Gestão de turmas:** grade, vínculo de professores e matrículas
-- **Administração de usuários** por perfil
-- **Análise de justificativas** e abonos
-- **Auditoria** das ações da plataforma
-- **Regras escolares configuráveis:** frequência mínima, média, prazos e PIN
-
-### 🌐 Recursos gerais
-- **Central de Dúvidas**
-- **Sincronização em tempo real** entre dispositivos
-- **Segurança por perfil** com Row Level Security (RLS)
-
----
-
-## 🛠️ Stack
+## Stack Tecnológica
 
 | Camada | Tecnologia |
 |---|---|
-| **Front-end** | React + TypeScript |
-| **Build** | Vite |
-| **Estilo** | Tailwind CSS |
-| **Estado e cache** | TanStack Query |
-| **Ícones** | Lucide React |
-| **Back-end** | Supabase (PostgreSQL, Auth, Realtime, Storage) |
-| **Funções serverless** | Supabase Edge Functions (Deno) |
-| **Segurança** | Row Level Security + RPCs `security definer` |
+| **Front-end** | React 19, TypeScript, Vite, Tailwind CSS v4 |
+| **Estado e Cache** | TanStack Query v5, Zustand |
+| **UI e Ícones** | Radix UI (Dialog, Tabs, Dropdown), Lucide React |
+| **Back-end e Dados** | Supabase (PostgreSQL, Auth, Realtime, Storage, Edge Functions) |
+| **IA / Serverless** | Vercel Serverless Functions (`api/chat.ts`) + Google Gemini (`@google/generative-ai`) |
+| **Segurança** | Row Level Security (RLS) + RPCs `security definer` |
+| **Testes** | Vitest + jsdom |
 
 ---
 
-## 📁 Estrutura
+## Arquitetura do Repositório
 
-```
+```text
+api/
+└── chat.ts               # Endpoint serverless do Tutor RAG com guardrails acadêmicos
 src/
-├── app/          # Layout, rotas e navegação
-├── core/         # Auth, UI base e utilitários
-├── modules/      # aluno · professor · gestor · calendario · central-duvidas · assistente-pedagogico
-├── services/     # Integração com o Supabase (API, hooks e regras)
-├── config/       # Regras escolares
-└── lib/          # Cliente Supabase
-supabase/
-└── functions/    # Edge Functions (ex.: criar-usuario)
+├── app/                  # Layout principal (Applayout.tsx), rotas e navegação por perfil
+├── config/               # Regras acadêmicas configuráveis (regras.ts) e feature flags
+├── core/                 # Store de autenticação (Zustand) e UI base (Flat Design 2.0)
+├── lib/                  # Cliente Supabase, QueryClient e persistência de sessão
+├── modules/
+│   ├── aluno/            # Portal, Trilhas AVA, Frequência, Boletim, Secretaria Digital
+│   ├── assistente-pedagogico/ # Tutor Alvi (modal global e painel lateral RAG)
+│   ├── autenticacao/     # Login (Senha, Magic Link sem celular e Código de Contingência)
+│   ├── calendario/       # Agenda acadêmica e eventos
+│   ├── central-duvidas/  # Atendimento transversal
+│   ├── gestor/           # Radar HITL, Justificativas, Turmas, Usuários, Regras, Auditoria
+│   ├── perfil/           # Meu Perfil, Alto Contraste, Economia de Dados, Acesso Inclusivo
+│   ├── professor/        # Chamada PIN, Diário, Notas, Conteúdos/Trilhas, Alertas
+│   ├── radar/            # Dossiê 360º do Estudante e dimensões de risco
+│   └── turmas/           # Visão consolidada de turmas e acesso ao Dossiê 360º
+├── services/             # Integração Supabase, stores persistentes, motor de risco e AVA
+├── types/                # Tipagens de domínio e esquema gerado do Supabase (database.ts)
+└── utils/                # Motor de cálculo de frequência assíncrona (frequencia.ts)
 ```
 
 ---
 
-## 🚀 Como rodar
+## Regras de Negócio Principais
 
-**Pré-requisitos:** Node.js 18+ e um projeto no [Supabase](https://supabase.com).
+### 1. Motor de Frequência Assíncrona Auditável (`src/utils/frequencia.ts`)
+O cálculo da presença assíncrona combina telemetria de tempo ativo real (pausado automaticamente por `visibilitychange` e inatividade acima de 60s), consumo de conteúdo, quiz e atividade prática:
+- **100% (Presente):** consumo >= 75% do conteúdo/vídeo + conclusão do quiz de fixação + tempo ativo >= 15 minutos.
+- **50% (Parcial):** consumo >= 50% + envio da atividade prática.
+- **0% (Ausente):** acesso passivo (< 15 min sem entrega) ou ausência de acesso.
+
+A chamada presencial síncrona via PIN (`aula_pins` / `registrar_presenca`) opera de forma complementar ao registro assíncrono.
+
+### 2. Radar de Risco Explicável e Fluxo Human-in-the-Loop (`src/services/radar/scoreRisco.ts`, `src/services/radarRisco.ts`)
+- Decomposição transparente em 4 dimensões principais: frequência (presencial + assíncrona), média parcial (AV1/AV2), acesso ao AVA/entregas atrasadas e tendência de notas.
+- **Janela Temporal Semanal:** estudantes que concentram acessos nos fins de semana dentro da janela de 7 dias não recebem falso positivo de evasão por inatividade em dias úteis.
+- **Human-in-the-Loop (HITL):** nenhuma alteração oficial de status é automatizada. Professores e gestores validam, ajustam ou descartam alertas com justificativa auditável e registram planos de intervenção (`Pendente` -> `Em acompanhamento` -> `Resolvido`).
+
+### 3. Acessibilidade e Autenticação Inclusiva
+- **WCAG 2.1 AA:** suporte a navegação por teclado, foco visível, alinhamento numérico (`tabular-nums`), Modo Alto Contraste (`data-contraste="alto"`) e Modo Economia de Dados (`data-economia="true"`).
+- **Acesso sem Smartphone:** login via e-mail/senha, Magic Link por e-mail institucional e código reservado de contingência emitido pela secretaria.
+
+---
+
+## Matriz RBAC e Segurança
+
+| Perfil | Escopo de Acesso |
+|---|---|
+| **Aluno** | Trilhas AVA, chamada por PIN, frequência auditada, boletim, secretaria digital, perfil e Tutor RAG |
+| **Professor** | Chamada por PIN, diário de classe, lançamento de notas AV1/AV2, gestão de trilhas/ementas, alertas e Dossiê 360º |
+| **Gestor** | Radar de risco HITL, análise de justificativas com parecer, turmas, professores, usuários, regras e auditoria |
+
+Todas as tabelas no Supabase (`profiles`, `turmas`, `matriculas`, `turma_disciplinas`, `frequencias`, `diario_frequencia`, `notas`, `justificativas`, `materiais`, `requerimentos`, `risco_intervencoes`, `auditoria`, `regras`) são protegidas por Row Level Security (RLS) e RPCs `security definer`.
+
+---
+
+## Contratos de IA / PromptOps (`api/chat.ts`)
+
+- Endpoint `POST /api/chat` aceita `messages` e `contextoDisciplina` (`nome`, `ementa`, `topicos`, `materiais`).
+- **Guardrails:** respostas exclusivamente em português do Brasil, restritas ao escopo acadêmico e fundamentadas no contexto da disciplina quando acoplado.
+- **Citação:** toda resposta contextualizada finaliza com `Referência: <tópico ou material utilizado>`.
+- **Auditoria:** botões de feedback (`Útil`, `Não útil`, `Reportar erro`) registrados no cliente para governança pedagógica.
+
+---
+
+## Execução Local
 
 ```bash
-# 1. Clonar e instalar
-git clone <url-do-repositorio>
-cd alvora
+# 1. Instalar dependências
 npm install
 
-# 2. Configurar as variáveis de ambiente
-cp .env.example .env
+# 2. Configurar variáveis de ambiente (.env.local)
+# VITE_SUPABASE_URL=...
+# VITE_SUPABASE_ANON_KEY=...
+# GEMINI_API_KEY=... (para Vercel Serverless api/chat.ts)
 
-# 3. Rodar em desenvolvimento
+# 3. Ambiente de desenvolvimento
 npm run dev
 
-# 4. Gerar o build de produção
+# 4. Testes unitários
+npx vitest run
+
+# 5. Build de produção
 npm run build
 ```
-
-### 🔐 Variáveis de ambiente
-
-```env
-VITE_SUPABASE_URL=https://seu-projeto.supabase.co
-VITE_SUPABASE_ANON_KEY=sua-anon-key
-```
-
-> ⚠️ A `SUPABASE_SERVICE_ROLE_KEY` **nunca** vai para o front-end. Ela fica apenas nos secrets das Edge Functions.
-
----
-
-## 👥 Perfis de acesso
-
-| Perfil | O que acessa |
-|---|---|
-| 🎓 **Aluno** | Suas frequências, notas, justificativas e calendário |
-| 👩‍🏫 **Professor** | Suas turmas, diário, chamada, notas e radar de risco |
-| 🏫 **Gestor** | Toda a escola: turmas, usuários, regras e auditoria |
-
----
-
-<div align="center">
-
-Feito com 💜 para que **nenhum aluno fique pelo caminho**.
-
-</div>

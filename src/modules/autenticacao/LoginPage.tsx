@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import {
   useNavigate,
   Navigate,
@@ -21,19 +21,16 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useAuthStore, PAPEL_INCORRETO } from "../../core/auth/useAuthStore";
+import { supabase } from "../../lib/supabase";
 import { Button } from "../../core/ui/Button";
 import { cn } from "../../core/lib/utils";
 import { lembrarSessao } from "../../lib/authStorage";
 import { RecuperarSenhaModal } from "./RecuperarSenhaModal";
 
-/** Arquivos em /public (o nome diferencia maiúsculas na Vercel) */
-const VIDEOS = [
-  "/aula.mp4",
-  "/aula2.mp4",
-  "/aula3.mp4",
-  "/aula4.mp4",
-  "/aula5.mp4",
-];
+/** Mídia externa opcional (Storage/CDN) para o painel institucional */
+const MIDIA_LOGIN_URL = import.meta.env.VITE_LOGIN_MEDIA_URL as
+  | string
+  | undefined;
 
 type Role = "aluno" | "professor" | "gestor";
 
@@ -53,11 +50,14 @@ const inputCls =
 
 export const LoginPage: React.FC = () => {
   const [role, setRole] = useState<Role>("aluno");
+  const [modoAcesso, setModoAcesso] = useState<"senha" | "magic" | "contingencia">("senha");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
+  const [codigoContingencia, setCodigoContingencia] = useState("");
   const [ver, setVer] = useState(false);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [statusMagic, setStatusMagic] = useState<string | null>(null);
   const [lembrar, setLembrar] = useState(lembrarSessao);
   const location = useLocation();
   const [params, setParams] = useSearchParams();
@@ -69,42 +69,9 @@ export const LoginPage: React.FC = () => {
     setRecuperando(false);
     if (params.has("recuperar")) setParams({}, { replace: true });
   };
-  // Vídeos: alternam com crossfade; pulam os que falharem; ficam parados com "reduzir movimento"
-  const [atual, setAtual] = useState(0);
-  const [falhas, setFalhas] = useState<Set<number>>(() => new Set());
-  const refs = useRef<(HTMLVideoElement | null)[]>([]);
-  const [reduzMovimento] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
+  const [midiaFalhou, setMidiaFalhou] = useState(false);
   const { usuario, login } = useAuthStore();
   const navigate = useNavigate();
-
-  /** Próximo vídeo válido depois de i (em loop) */
-  const proximo = (i: number) => {
-    for (let k = 1; k <= VIDEOS.length; k++) {
-      const j = (i + k) % VIDEOS.length;
-      if (!falhas.has(j)) return j;
-    }
-    return i;
-  };
-
-  const avancar = (i: number) => {
-    const n = proximo(i);
-    if (n === i)
-      refs.current[i]?.play().catch(() => {}); // só sobrou um: repete
-    else setAtual(n);
-  };
-
-  // Ao trocar, o vídeo ativo começa do início
-  useEffect(() => {
-    if (reduzMovimento) return;
-    const v = refs.current[atual];
-    if (!v) return;
-    v.currentTime = 0;
-    v.play().catch(() => {});
-  }, [atual, reduzMovimento]);
 
   if (usuario) return <Navigate to={`/${usuario.papel}`} replace />;
 
@@ -117,10 +84,45 @@ export const LoginPage: React.FC = () => {
 
   const entrar = async (e: React.SyntheticEvent) => {
     e.preventDefault();
+    setErro(null);
+    setStatusMagic(null);
+
+    if (modoAcesso === "magic") {
+      if (!email.trim()) return setErro("Informe seu e-mail institucional para receber o link.");
+      setCarregando(true);
+      const { error } = await supabase.auth.signInWithOtp({
+        email: email.trim(),
+        options: { emailRedirectTo: window.location.origin },
+      });
+      setCarregando(false);
+      if (error) return setErro(error.message);
+      return setStatusMagic(
+        `Link de acesso único enviado para ${email.trim()}. Verifique sua caixa de entrada (não exige celular).`,
+      );
+    }
+
+    if (modoAcesso === "contingencia") {
+      if (!email.trim() || codigoContingencia.trim().length < 6) {
+        return setErro("Informe seu e-mail e o código reservado emitido pela secretaria.");
+      }
+      setCarregando(true);
+      const { error } = await supabase.auth.verifyOtp({
+        email: email.trim(),
+        token: codigoContingencia.trim(),
+        type: "email",
+      });
+      setCarregando(false);
+      if (error) {
+        return setErro(
+          "Código de contingência inválido ou expirado. Solicite um novo código na secretaria escolar.",
+        );
+      }
+      return navigate(`/${role}`, { replace: true });
+    }
+
     if (!email || !senha) return setErro("Preencha e-mail e senha.");
 
     setCarregando(true);
-    setErro(null);
 
     // O store confere o perfil antes de gravar o usuário (sem "piscar" a tela)
     const msg = await login(email.trim(), senha, lembrar, role);
@@ -138,69 +140,51 @@ export const LoginPage: React.FC = () => {
 
   return (
     <main className="grid min-h-screen w-full lg:grid-cols-2 bg-white">
-      {/* ESQUERDA: gradiente como reserva + vídeo por cima */}
-      <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-brand p-12 text-white">
-        {VIDEOS.map((src, i) =>
-          falhas.has(i) ? null : (
-            <video
-              key={src}
-              ref={(el) => {
-                refs.current[i] = el;
-              }}
-              aria-hidden
-              src={src}
-              muted
-              playsInline
-              preload={i === atual || i === proximo(atual) ? "auto" : "none"}
-              onEnded={() => i === atual && avancar(i)}
-              onError={() => {
-                setFalhas((s) => new Set(s).add(i));
-                if (i === atual) setAtual(proximo(i));
-              }}
-              className={cn(
-                "pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ease-in-out",
-                i === atual ? "opacity-100" : "opacity-0",
-              )}
-            />
-          ),
+      {/* ESQUERDA: Painel editorial sólido institucional (sem vídeos pesados no bundle) */}
+      <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[#5170FF] p-12 text-white border-r border-[#2A3FD6]/20">
+        {MIDIA_LOGIN_URL && !midiaFalhou && (
+          <img
+            src={MIDIA_LOGIN_URL}
+            alt=""
+            aria-hidden
+            loading="lazy"
+            onError={() => setMidiaFalhou(true)}
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
+          />
         )}
-
-        {/* Camada da marca: deixa o texto legível sobre o vídeo */}
-        <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-primary/80 via-primary-hover/65 to-[#6d5bff]/75" />
-        <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-ink/50 via-transparent to-ink/20" />
 
         <img
           src="/alvora_blue.svg"
           alt="Alvora"
-          className="relative h-9 w-fit brightness-0 invert animate-fade-up"
+          className="relative h-9 w-fit brightness-0 invert"
         />
 
         <div className="relative space-y-8">
-          <div className="max-w-md space-y-4 animate-fade-up">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold backdrop-blur">
-              Plataforma educacional
+          <div className="max-w-md space-y-4">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-semibold">
+              Gestão Escolar & AVA Inteligente
             </span>
-            <h2 className="text-4xl font-extrabold leading-tight drop-shadow-sm">
+            <h2 className="text-4xl font-extrabold leading-tight text-white">
               Onde a escola inteira se encontra, da chamada ao boletim.
             </h2>
           </div>
 
-          <div className="flex gap-4 stagger">
-            <div className="p-4 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 animate-float">
+          <div className="grid grid-cols-2 gap-4 max-w-md">
+            <div className="p-4 rounded-[12px] bg-white/12 border border-white/20">
               <TrendingUp size={18} className="mb-2" />
               <p className="text-2xl font-extrabold tabular">92%</p>
-              <p className="text-[11px] text-white/80">Frequência média</p>
+              <p className="text-xs text-white/85">Frequência média</p>
             </div>
-            <div className="p-4 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 animate-float [animation-delay:0.8s] mt-6">
+            <div className="p-4 rounded-[12px] bg-white/12 border border-white/20">
               <CheckCircle2 size={18} className="mb-2" />
-              <p className="text-2xl font-extrabold tabular">1.2k</p>
-              <p className="text-[11px] text-white/80">Chamadas no mês</p>
+              <p className="text-2xl font-extrabold tabular">100%</p>
+              <p className="text-xs text-white/85">Auditoria de presença</p>
             </div>
           </div>
         </div>
 
-        <p className="relative text-sm text-white/70">
-          © {new Date().getFullYear()} Alvora
+        <p className="relative text-sm text-white/80">
+          © {new Date().getFullYear()} Alvora · Projeto SiDi / Squad 13
         </p>
       </aside>
 
@@ -282,47 +266,108 @@ export const LoginPage: React.FC = () => {
               </div>
             </label>
 
-            {/* senha */}
-            <div>
-              <label
-                htmlFor="senha"
-                className="mb-1.5 block text-sm font-semibold text-ink"
-              >
-                Senha
-              </label>
-              <div className="relative">
-                <Lock
-                  size={16}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                />
+            {/* senha ou contingência sem celular */}
+            {modoAcesso === "senha" && (
+              <div>
+                <label
+                  htmlFor="senha"
+                  className="mb-1.5 block text-sm font-semibold text-ink"
+                >
+                  Senha
+                </label>
+                <div className="relative">
+                  <Lock
+                    size={16}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+                  <input
+                    id="senha"
+                    type={ver ? "text" : "password"}
+                    required
+                    autoComplete="current-password"
+                    value={senha}
+                    onChange={(e) => setSenha(e.target.value)}
+                    placeholder="••••••••"
+                    className={cn(inputCls, "pr-11")}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setVer((v) => !v)}
+                    aria-label={ver ? "Ocultar senha" : "Mostrar senha"}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 cursor-pointer hover:text-primary hover:bg-primary/5 transition"
+                  >
+                    {ver ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+                <div className="mt-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setRecuperando(true)}
+                    className="text-xs font-semibold text-primary hover:underline rounded cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
+                  >
+                    Esqueceu a senha?
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {modoAcesso === "magic" && (
+              <p className="text-xs text-slate-600 bg-[#F5F7FF] border border-[#E2E8F0] rounded-[10px] p-3">
+                Acesso inclusivo sem smartphone: enviaremos um link de entrada única diretamente para o seu e-mail institucional.
+              </p>
+            )}
+
+            {modoAcesso === "contingencia" && (
+              <div>
+                <label
+                  htmlFor="codigo-contingencia"
+                  className="mb-1.5 block text-sm font-semibold text-ink"
+                >
+                  Código reservado (Secretaria)
+                </label>
                 <input
-                  id="senha"
-                  type={ver ? "text" : "password"}
-                  required
-                  autoComplete="current-password"
-                  value={senha}
-                  onChange={(e) => setSenha(e.target.value)}
-                  placeholder="••••••••"
-                  className={cn(inputCls, "pr-11")}
+                  id="codigo-contingencia"
+                  type="text"
+                  value={codigoContingencia}
+                  onChange={(e) =>
+                    setCodigoContingencia(e.target.value.toUpperCase())
+                  }
+                  placeholder="Ex.: 8F3A9C21"
+                  className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50/50 text-sm font-mono tracking-widest text-ink focus:bg-white focus:outline-none focus:border-primary/40 focus:ring-4 focus:ring-primary/10 transition"
                 />
-                <button
-                  type="button"
-                  onClick={() => setVer((v) => !v)}
-                  aria-label={ver ? "Ocultar senha" : "Mostrar senha"}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 cursor-pointer hover:text-primary hover:bg-primary/5 transition"
-                >
-                  {ver ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                  Para estudantes sem smartphone: utilize o código emitido pela secretaria ou configurado em Meu Perfil.
+                </p>
               </div>
-              <div className="mt-2 flex justify-end">
+            )}
+
+            {/* Alternância de método de acesso inclusivo */}
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {(
+                [
+                  { id: "senha", label: "Com senha" },
+                  { id: "magic", label: "Magic Link (sem celular)" },
+                  { id: "contingencia", label: "Código de contingência" },
+                ] as const
+              ).map((m) => (
                 <button
+                  key={m.id}
                   type="button"
-                  onClick={() => setRecuperando(true)}
-                  className="text-xs font-semibold text-primary hover:underline rounded cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
+                  onClick={() => {
+                    setModoAcesso(m.id);
+                    setErro(null);
+                    setStatusMagic(null);
+                  }}
+                  className={cn(
+                    "px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors",
+                    modoAcesso === m.id
+                      ? "bg-[#EEF2FF] border-[#5170FF] text-[#2A3FD6]"
+                      : "bg-white border-[#E2E8F0] text-slate-600 hover:border-[#5170FF]/40",
+                  )}
                 >
-                  Esqueceu a senha?
+                  {m.label}
                 </button>
-              </div>
+              ))}
             </div>
 
             <label className="flex items-center gap-2 text-sm text-slate-500 cursor-pointer">
@@ -338,13 +383,13 @@ export const LoginPage: React.FC = () => {
               </span>
             </label>
 
-            {aviso && !erro && (
+            {(aviso || statusMagic) && !erro && (
               <p
                 role="status"
                 className="flex items-start gap-2 text-sm text-emerald-700 bg-emerald-50 rounded-xl px-3.5 py-2.5 animate-fade-in"
               >
                 <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
-                {aviso}
+                {statusMagic ?? aviso}
               </p>
             )}
 
@@ -374,7 +419,11 @@ export const LoginPage: React.FC = () => {
                 "Entrando…"
               ) : (
                 <span className="flex items-center gap-2">
-                  Entrar como {ROLES[idx].label}
+                  {modoAcesso === "magic"
+                    ? "Enviar Magic Link"
+                    : modoAcesso === "contingencia"
+                      ? "Validar código de contingência"
+                      : `Entrar como ${ROLES[idx].label}`}
                   <ArrowRight
                     size={16}
                     className="transition-transform group-hover:translate-x-1"

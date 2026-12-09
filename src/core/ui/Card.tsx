@@ -15,10 +15,10 @@ export const Card: React.FC<CardProps> = ({
 }) => (
   <div
     className={cn(
-      "bg-white rounded-2xl border border-white shadow-flat transition-all duration-300",
-      padded && "p-5 sm:p-6",
+      "bg-white rounded-[12px] border border-[#E2E8F0] transition-colors duration-200",
+      padded && "p-4 sm:p-5",
       hoverable &&
-        "group hover:-translate-y-1 hover:shadow-flat-2 hover:border-primary/15",
+        "group hover:border-[#5170FF]/40 hover:bg-[#F5F7FF]/40",
       className,
     )}
     {...props}

@@ -16,6 +16,32 @@ export const NOTA_MINIMA = MEDIA_MINIMA;
 
 export type NivelRisco = "critico" | "atencao" | "ok";
 export type MotivoAlerta = "FALTAS" | "NOTA" | "AMBOS";
+export type StatusValidacaoHITL =
+  | "pendente"
+  | "validado"
+  | "ajustado"
+  | "descartado";
+export type StatusPlanoIntervencao =
+  | "Pendente"
+  | "Em acompanhamento"
+  | "Resolvido";
+
+export interface ValidacaoHITL {
+  status: StatusValidacaoHITL;
+  nivelManual?: NivelRisco;
+  justificativa?: string;
+  porId: string;
+  em: number;
+}
+
+export interface PlanoIntervencaoItem {
+  id: string;
+  acao: string;
+  status: StatusPlanoIntervencao;
+  observacao?: string;
+  autorId: string;
+  criadoEm: number;
+}
 
 export interface EventoAlerta {
   em: number;
@@ -31,6 +57,8 @@ export interface Alerta {
   criadoEm: number;
   resolvidoEm?: number;
   notificado: { aluno: boolean; gestor: boolean };
+  validacao?: ValidacaoHITL;
+  planoIntervencao?: PlanoIntervencaoItem[];
   historico: EventoAlerta[];
 }
 
@@ -192,6 +220,108 @@ export const alertaStore = {
             : a,
         ),
     );
+  },
+
+  validarAlerta(id: string, porId: string) {
+    const agora = Date.now();
+    alertaStore.atualizar(id, (a) => ({
+      ...a,
+      validacao: { status: "validado", porId, em: agora },
+      historico: [
+        ...a.historico,
+        { em: agora, acao: "HITL: alerta validado", porId },
+      ],
+    }));
+  },
+
+  ajustarClassificacao(
+    id: string,
+    nivelManual: NivelRisco,
+    justificativa: string,
+    porId: string,
+  ) {
+    const agora = Date.now();
+    alertaStore.atualizar(id, (a) => ({
+      ...a,
+      validacao: {
+        status: "ajustado",
+        nivelManual,
+        justificativa,
+        porId,
+        em: agora,
+      },
+      historico: [
+        ...a.historico,
+        {
+          em: agora,
+          acao: `HITL: classificação ajustada para ${nivelManual.toUpperCase()} (${justificativa})`,
+          porId,
+        },
+      ],
+    }));
+  },
+
+  descartarComJustificativa(id: string, justificativa: string, porId: string) {
+    const agora = Date.now();
+    alertaStore.atualizar(id, (a) => ({
+      ...a,
+      resolvidoEm: agora,
+      validacao: { status: "descartado", justificativa, porId, em: agora },
+      historico: [
+        ...a.historico,
+        {
+          em: agora,
+          acao: `HITL: alerta descartado (${justificativa})`,
+          porId,
+        },
+      ],
+    }));
+  },
+
+  adicionarAcaoPlano(
+    id: string,
+    acao: string,
+    observacao: string | undefined,
+    porId: string,
+  ) {
+    const agora = Date.now();
+    alertaStore.atualizar(id, (a) => ({
+      ...a,
+      planoIntervencao: [
+        ...(a.planoIntervencao ?? []),
+        {
+          id: crypto.randomUUID(),
+          acao,
+          status: "Pendente",
+          observacao,
+          autorId: porId,
+          criadoEm: agora,
+        },
+      ],
+      historico: [
+        ...a.historico,
+        { em: agora, acao: `Plano de intervenção: ${acao}`, porId },
+      ],
+    }));
+  },
+
+  atualizarStatusPlano(
+    id: string,
+    itemId: string,
+    status: StatusPlanoIntervencao,
+    porId: string,
+  ) {
+    const agora = Date.now();
+    alertaStore.atualizar(id, (a) => ({
+      ...a,
+      planoIntervencao: (a.planoIntervencao ?? []).map((item) =>
+        item.id === itemId ? { ...item, status } : item,
+      ),
+      historico: [
+        ...a.historico,
+        { em: agora, acao: `Intervenção atualizada para ${status}`, porId },
+      ],
+    }));
   },
 };
 

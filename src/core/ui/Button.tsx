@@ -8,20 +8,21 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const sizes = {
-  sm: "h-8 px-3.5 text-xs gap-1.5 rounded-lg",
-  md: "h-10 px-5 text-sm gap-2 rounded-xl",
-  lg: "h-12 px-6 text-sm gap-2 rounded-xl",
+  sm: "h-8 px-3 text-xs gap-1.5 rounded-[10px]",
+  md: "h-10 px-4 text-sm gap-2 rounded-[10px]",
+  lg: "h-11 px-5 text-sm gap-2 rounded-[12px]",
 };
 
 const variants = {
   primary:
-    "bg-brand text-white shadow-glow hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-8px_rgba(81,112,255,0.65)]",
-  secondary: "bg-primary/10 text-primary hover:bg-primary/15",
+    "bg-[#5170FF] text-white hover:bg-[#3B59FF] border border-[#5170FF]",
+  secondary:
+    "bg-[#EEF2FF] text-[#2A3FD6] hover:bg-[#5170FF]/15 border border-[#5170FF]/15",
   outline:
-    "border border-primary/20 bg-white text-primary hover:bg-primary/5 hover:border-primary/40",
-  ghost: "text-primary hover:bg-primary/10",
+    "border border-[#E2E8F0] bg-white text-[#1E293B] hover:border-[#5170FF]/40 hover:text-[#5170FF] hover:bg-[#F5F7FF]",
+  ghost: "text-[#1E293B] hover:text-[#5170FF] hover:bg-[#EEF2FF]",
   danger:
-    "bg-gradient-to-r from-rose-500 to-rose-600 text-white shadow-lg shadow-rose-500/30 hover:-translate-y-0.5",
+    "bg-rose-600 text-white hover:bg-rose-700 border border-rose-700",
 };
 
 export const Button: React.FC<ButtonProps> = ({
@@ -36,8 +37,8 @@ export const Button: React.FC<ButtonProps> = ({
   <button
     type={type}
     className={cn(
-      "inline-flex items-center justify-center font-semibold transition-all duration-200 active:scale-[0.97]",
-      "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25",
+      "inline-flex items-center justify-center font-semibold cursor-pointer transition-colors duration-150 active:scale-[0.99]",
+      "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5170FF]/25",
       "disabled:opacity-50 disabled:pointer-events-none",
       sizes[size],
       variants[variant],
