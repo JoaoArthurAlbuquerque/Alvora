@@ -65,6 +65,17 @@ const AvatarAlvi: React.FC<{ tamanho?: "sm" | "md" }> = ({
 export const TutorAlviConteudo: React.FC<{
   contextoDisciplina?: ContextoDisciplinaRAG;
   alturaMaxima?: string;
+}> = ({ contextoDisciplina, alturaMaxima = "max-h-[48vh]" }) => (
+  <TutorAlviInner
+    key={contextoDisciplina?.nome ?? "geral"}
+    contextoDisciplina={contextoDisciplina}
+    alturaMaxima={alturaMaxima}
+  />
+);
+
+const TutorAlviInner: React.FC<{
+  contextoDisciplina?: ContextoDisciplinaRAG;
+  alturaMaxima?: string;
 }> = ({ contextoDisciplina, alturaMaxima = "max-h-[48vh]" }) => {
   const usuario = useAuthStore((s) => s.usuario);
   const saudacaoInicial: Message = {
@@ -82,12 +93,6 @@ export const TutorAlviConteudo: React.FC<{
     Record<string, FeedbackTutor["tipo"]>
   >({});
   const fimRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setMessages([saudacaoInicial]);
-    setFeedbacks({});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [contextoDisciplina?.nome]);
 
   useEffect(() => {
     fimRef.current?.scrollIntoView({ behavior: "smooth" });

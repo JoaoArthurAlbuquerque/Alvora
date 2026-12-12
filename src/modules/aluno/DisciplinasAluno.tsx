@@ -294,7 +294,7 @@ const SalaAulaAssincrona: React.FC<{
 
   // Telemetria de tempo ativo real (pausa com visibilitychange ou 60s de inatividade)
   const [contadorAtivo, setContadorAtivo] = useState(true);
-  const ultimaInteracaoRef = useRef(Date.now());
+  const ultimaInteracaoRef = useRef(0);
   const segundosRef = useRef(progresso?.tempoAtivoSegundos ?? 0);
 
   useEffect(() => {
@@ -302,6 +302,7 @@ const SalaAulaAssincrona: React.FC<{
   }, [aulaAtiva.id, progresso?.tempoAtivoSegundos]);
 
   useEffect(() => {
+    ultimaInteracaoRef.current = Date.now();
     const registrarInteracao = () => {
       ultimaInteracaoRef.current = Date.now();
       if (!document.hidden) setContadorAtivo(true);

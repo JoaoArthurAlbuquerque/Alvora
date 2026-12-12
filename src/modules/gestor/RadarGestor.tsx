@@ -139,9 +139,10 @@ export const RadarGestor: React.FC = () => {
       ? alertas.length
       : alertas.filter((a) => a.motivo === f).length;
 
+  const [agora] = useState(() => Date.now());
+
   // Evolução temporal simples das últimas 4 semanas (ativos vs resolvidos)
   const serieSemanal = useMemo(() => {
-    const agora = Date.now();
     return [3, 2, 1, 0].map((semAtras) => {
       const fim = agora - semAtras * 7 * 86_400_000;
       const ativos = todos.filter(
@@ -156,7 +157,7 @@ export const RadarGestor: React.FC = () => {
         resolvidos,
       };
     });
-  }, [todos]);
+  }, [todos, agora]);
   const maxSerie = Math.max(
     1,
     ...serieSemanal.map((s) => Math.max(s.ativos, s.resolvidos)),
