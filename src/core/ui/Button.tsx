@@ -14,15 +14,13 @@ const sizes = {
 };
 
 const variants = {
-  primary:
-    "bg-[#5170FF] text-white hover:bg-[#3B59FF] border border-[#5170FF]",
+  primary: "bg-[#5170FF] text-white hover:bg-[#3B59FF] border border-[#5170FF]",
   secondary:
     "bg-[#EEF2FF] text-[#2A3FD6] hover:bg-[#5170FF]/15 border border-[#5170FF]/15",
   outline:
     "border border-[#E2E8F0] bg-white text-[#1E293B] hover:border-[#5170FF]/40 hover:text-[#5170FF] hover:bg-[#F5F7FF]",
   ghost: "text-[#1E293B] hover:text-[#5170FF] hover:bg-[#EEF2FF]",
-  danger:
-    "bg-rose-600 text-white hover:bg-rose-700 border border-rose-700",
+  danger: "bg-rose-600 text-white hover:bg-rose-700 border border-rose-700",
 };
 
 export const Button: React.FC<ButtonProps> = ({

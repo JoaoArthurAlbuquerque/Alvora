@@ -165,8 +165,12 @@ export const AppLayout: React.FC = () => {
     try {
       const raw = localStorage.getItem(`alvora:prefs:${usuario.id}`);
       const prefs = raw ? JSON.parse(raw) : {};
-      document.documentElement.dataset.contraste = prefs.altoContraste ? "alto" : "padrao";
-      document.documentElement.dataset.economia = prefs.economiaDados ? "true" : "false";
+      document.documentElement.dataset.contraste = prefs.altoContraste
+        ? "alto"
+        : "padrao";
+      document.documentElement.dataset.economia = prefs.economiaDados
+        ? "true"
+        : "false";
     } catch {
       document.documentElement.dataset.contraste = "padrao";
       document.documentElement.dataset.economia = "false";
@@ -236,7 +240,9 @@ export const AppLayout: React.FC = () => {
             className={({ isActive }) =>
               cn(
                 itemBase,
-                isActive ? "bg-[#5170FF] text-white font-semibold" : itemInativo,
+                isActive
+                  ? "bg-[#5170FF] text-white font-semibold"
+                  : itemInativo,
               )
             }
           >
@@ -295,10 +301,7 @@ export const AppLayout: React.FC = () => {
         )}
       >
         <div className="flex items-center gap-2.5">
-          <IconeAlvi
-            size={32}
-            className="border border-[#5170FF]/25"
-          />
+          <IconeAlvi size={32} className="border border-[#5170FF]/25" />
           <div className="min-w-0">
             <p className="text-xs font-bold text-[#1E293B] leading-tight">
               Tutor Alvi
